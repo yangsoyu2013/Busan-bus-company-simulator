@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>부산 버스 회사 경영 v3.1</title>
+<title>부산 버스 회사 경영 v3.2</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; user-select: none; }
   body, html { width: 100%; height: 100%; overflow: hidden; background: #1e293b; }
@@ -92,23 +92,41 @@
 
   const PRESET_STOPS = [
     { id: 1, name: "충무동교차로", lat: 35.0975, lng: 129.0235 },
-    { id: 2, name: "자갈치시장", lat: 35.0968, lng: 129.0298 },
-    { id: 3, name: "남포동비프광장", lat: 35.0985, lng: 129.0325 },
-    { id: 4, name: "토성역·아미동입구", lat: 35.1008, lng: 129.0195 },
-    { id: 5, name: "아미파출소", lat: 35.1016, lng: 129.0183 },
-    { id: 6, name: "천마마을", lat: 35.0955, lng: 129.0145 },
-    { id: 7, name: "알로이시오초교", lat: 35.0946, lng: 129.0155 },
-    { id: 8, name: "부산대학병원", lat: 35.1012, lng: 129.0188 },
-    { id: 9, name: "부민사거리", lat: 35.1045, lng: 129.0198 },
-    { id: 10, name: "동아대부민캠퍼스", lat: 35.1058, lng: 129.0185 },
-    { id: 11, name: "서대신역", lat: 35.1112, lng: 129.0148 },
-    { id: 12, name: "서대신골목시장", lat: 35.1128, lng: 129.0132 },
-    { id: 13, name: "구덕운동장", lat: 35.1165, lng: 129.0155 },
-    { id: 14, name: "동대신역", lat: 35.1105, lng: 129.0222 },
-    { id: 15, name: "보수동책방골목", lat: 35.1042, lng: 129.0265 },
-    { id: 16, name: "국제시장", lat: 35.1015, lng: 129.0285 },
-    { id: 17, name: "송도해수욕장입구", lat: 35.0785, lng: 129.0175 },
-    { id: 18, name: "암남동주민센터", lat: 35.0845, lng: 129.0190 }
+    { id: 2, name: "충무동해안시장", lat: 35.0958, lng: 129.0238 },
+    { id: 3, name: "자갈치역·신동아시장", lat: 35.0968, lng: 129.0275 },
+    { id: 4, name: "자갈치시장", lat: 35.0967, lng: 129.0305 },
+    { id: 5, name: "남포동비프광장", lat: 35.0985, lng: 129.0322 },
+    { id: 6, name: "남포역·영도대교", lat: 35.0980, lng: 129.0355 },
+    { id: 7, name: "토성역", lat: 35.1006, lng: 129.0197 },
+    { id: 8, name: "부산대학병원", lat: 35.1013, lng: 129.0185 },
+    { id: 9, name: "아미파출소", lat: 35.1018, lng: 129.0168 },
+    { id: 10, name: "아미동주민센터", lat: 35.1005, lng: 129.0155 },
+    { id: 11, name: "까치고개", lat: 35.0988, lng: 129.0148 },
+    { id: 12, name: "천마마을", lat: 35.0955, lng: 129.0145 },
+    { id: 13, name: "알로이시오초교", lat: 35.0942, lng: 129.0158 },
+    { id: 14, name: "남부민동우체국", lat: 35.0935, lng: 129.0188 },
+    { id: 15, name: "남부민초교", lat: 35.0952, lng: 129.0212 },
+    { id: 16, name: "부민사거리", lat: 35.1045, lng: 129.0198 },
+    { id: 17, name: "동아대부민캠퍼스", lat: 35.1058, lng: 129.0182 },
+    { id: 18, name: "부용동", lat: 35.1072, lng: 129.0170 },
+    { id: 19, name: "동대신역", lat: 35.1105, lng: 129.0218 },
+    { id: 20, name: "동대신사거리", lat: 35.1120, lng: 129.0205 },
+    { id: 21, name: "서대신역", lat: 35.1112, lng: 129.0152 },
+    { id: 22, name: "서대신시장", lat: 35.1128, lng: 129.0135 },
+    { id: 23, name: "구덕운동장", lat: 35.1162, lng: 129.0150 },
+    { id: 24, name: "꽃마을입구", lat: 35.1185, lng: 129.0138 },
+    { id: 25, name: "보수동사거리", lat: 35.1038, lng: 129.0245 },
+    { id: 26, name: "보수동책방골목", lat: 35.1042, lng: 129.0268 },
+    { id: 27, name: "국제시장", lat: 35.1015, lng: 129.0285 },
+    { id: 28, name: "부평깡통시장", lat: 35.1018, lng: 129.0262 },
+    { id: 29, name: "대청사거리", lat: 35.1035, lng: 129.0315 },
+    { id: 30, name: "중앙역", lat: 35.1038, lng: 129.0365 },
+    { id: 31, name: "송도해수욕장입구", lat: 35.0785, lng: 129.0175 },
+    { id: 32, name: "암남동주민센터", lat: 35.0845, lng: 129.0190 },
+    { id: 33, name: "송도윗길", lat: 35.0885, lng: 129.0205 },
+    { id: 34, name: "송도아랫길", lat: 35.0915, lng: 129.0220 },
+    { id: 35, name: "영도대교남단", lat: 35.0938, lng: 129.0375 },
+    { id: 36, name: "봉래교차로", lat: 35.0912, lng: 129.0405 }
   ];
   let selOpt = { size: 'small', body: 'normal', fuel: 'old' };
 
@@ -120,24 +138,18 @@
     'large-low-new':    { name: '대형 저상 신차+수소전기버스',     price: 200000000, cap: 45, life: 100, maint: 240000, fare: 1750 }
   };
 
-  function getSelectedSpec() {
-    return BUS_CATALOG[`${selOpt.size}-${selOpt.body}-${selOpt.fuel}`];
-  }
+  function getSelectedSpec() { return BUS_CATALOG[`${selOpt.size}-${selOpt.body}-${selOpt.fuel}`]; }
 
   function syncShopButtons() {
-    const btnSmall = document.getElementById('size-small');
-    const btnLarge = document.getElementById('size-large');
-    const btnNormal = document.getElementById('body-normal');
-    const btnLow = document.getElementById('body-low');
-    const btnOld = document.getElementById('fuel-old');
-    const btnNew = document.getElementById('fuel-new');
+    const btnSmall = document.getElementById('size-small'), btnLarge = document.getElementById('size-large');
+    const btnNormal = document.getElementById('body-normal'), btnLow = document.getElementById('body-low');
+    const btnOld = document.getElementById('fuel-old'), btnNew = document.getElementById('fuel-new');
 
     btnSmall.classList.toggle('sel', selOpt.size === 'small');
     btnLarge.classList.toggle('sel', selOpt.size === 'large');
 
     if (selOpt.size === 'small') {
-      selOpt.body = 'normal';
-      btnLow.disabled = true;
+      selOpt.body = 'normal'; btnLow.disabled = true;
       document.getElementById('bodyLabel').innerText = '2단계: 차체 형태 (소형은 일반 자동 선택)';
     } else {
       btnLow.disabled = false;
@@ -148,8 +160,7 @@
     btnLow.classList.toggle('sel', selOpt.body === 'low');
 
     if (selOpt.size === 'large' && selOpt.body === 'low') {
-      selOpt.fuel = 'new';
-      btnOld.disabled = true;
+      selOpt.fuel = 'new'; btnOld.disabled = true;
       document.getElementById('fuelLabel').innerText = '3단계: 연식·연료 (대형 저상은 신차+수소전기 자동)';
     } else {
       btnOld.disabled = false;
@@ -169,7 +180,7 @@
   window.pickFuel = function(val) { selOpt.fuel = val; syncShopButtons(); };
 
   function initGame() {
-    const map = L.map('map', { zoomControl: false }).setView([35.1015, 129.0210], 14);
+    const map = L.map('map', { zoomControl: false }).setView([35.1015, 129.0210], 15);
     const t = ["https", "://", "{s}.tile.", "openstreetmap", ".org/{z}/{x}/{y}.png"];
     L.tileLayer(t.join(""), { maxZoom: 19 }).addTo(map);
 
@@ -179,11 +190,11 @@
     const cols = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
 
     function load() {
-      const d = localStorage.getItem('busanBus_v6');
+      const d = localStorage.getItem('busanBus_v7');
       if (d) { try { st = Object.assign(st, JSON.parse(d)); } catch (e) {} }
       drawAll(); ui();
     }
-    window.save = function(msg) { localStorage.setItem('busanBus_v6', JSON.stringify(st)); if (msg) alert('현재 회사 상태가 저장되었습니다!'); };
+    window.save = function(msg) { localStorage.setItem('busanBus_v7', JSON.stringify(st)); if (msg) alert('저장되었습니다!'); };
     window.renameCompany = function() { const n = prompt("새 버스 회사 이름을 입력하세요:", st.company); if (n && n.trim()) { st.company = n.trim(); ui(); save(); } };
     window.closeToast = function() { document.getElementById('infoToast').style.display = 'none'; };
     function showToast(msg) { document.getElementById('toastMsg').innerText = msg; document.getElementById('infoToast').style.display = 'flex'; }
@@ -193,10 +204,7 @@
       if (h >= 20 && h <= 23) return { t: '🌙 저녁 (여유)', c: 'free', r: 0.9 };
       return { t: '🦉 심야 (00~05시)', c: 'night', r: 0.7 };
     }
-    function isBusOperating(route, hour) {
-      if (route.isNight) return (hour >= 23 || hour < 5);
-      return (hour >= 5 && hour <= 23);
-    }
+    function isBusOperating(route, hour) { return route.isNight ? (hour >= 23 || hour < 5) : (hour >= 5 && hour <= 23); }
     window.toggleStop = function() {
       addMode = !addMode;
       document.getElementById('btnStop').classList.toggle('active', addMode);
@@ -233,8 +241,7 @@
     };
     window.openShop = function() {
       if (st.routes[st.cur].stopIds.length < 2) { alert('버스를 사려면 먼저 현재 노선에 정류장을 2개 이상 연결하세요!'); return; }
-      syncShopButtons();
-      document.getElementById('shopModal').style.display = 'flex';
+      syncShopButtons(); document.getElementById('shopModal').style.display = 'flex';
     };
     window.confirmBuy = function() {
       const sp = getSelectedSpec();
@@ -257,33 +264,56 @@
         list.appendChild(div);
       });
       const resetBtn = document.createElement('button'); resetBtn.style = "background:#7f1d1d;margin-top:8px;"; resetBtn.innerText = "🗑️ 게임 전체 초기화 (3억 원 재시작)";
-      resetBtn.onclick = () => { if (confirm('정말 모든 데이터를 초기화하고 3억 원으로 다시 시작할까요?')) { localStorage.removeItem('busanBus_v6'); location.reload(); } };
+      resetBtn.onclick = () => { if (confirm('정말 모든 데이터를 초기화하고 3억 원으로 다시 시작할까요?')) { localStorage.removeItem('busanBus_v7'); location.reload(); } };
       list.appendChild(resetBtn);
       document.getElementById('garageModal').style.display = 'flex';
     };
     window.scrapBus = function(i) { const b = st.fleet[i]; st.money += Math.floor(b.price * 0.1); st.fleet.splice(i, 1); openGarage(); drawAll(); ui(); save(); };
     window.closeModals = function() { document.getElementById('shopModal').style.display = 'none'; document.getElementById('garageModal').style.display = 'none'; };
     window.toggleSpd = function() { spd = spd === 1 ? 2 : (spd === 2 ? 4 : 1); document.getElementById('btnSpd').innerText = `⏩ ${spd}배속`; };
-    function drawAll() {
+
+    const routePathCache = {};
+    async function fetchRoadPath(stopIds) {
+      if (stopIds.length < 2) return [];
+      const key = stopIds.join("-");
+      if (routePathCache[key]) return routePathCache[key];
+      const coords = stopIds.map(id => { const s = PRESET_STOPS.find(x => x.id === id); return `${s.lng},${s.lat}`; }).join(";");
+      const osrm = ["https", "://", "router.project-osrm", ".org/route/v1/driving/", coords, "?overview=full&geometries=geojson"].join("");
+      try {
+        const res = await fetch(osrm);
+        const data = await res.json();
+        if (data.routes && data.routes[0]) {
+          const pts = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+          routePathCache[key] = pts;
+          return pts;
+        }
+      } catch (e) {}
+      return stopIds.map(id => { const s = PRESET_STOPS.find(x => x.id === id); return [s.lat, s.lng]; });
+    }
+
+    async function drawAll() {
       layers.forEach(l => map.removeLayer(l)); layers = []; busMarkers = {};
-      st.routes.forEach(r => {
-        const pts = r.stopIds.map(id => { const s = PRESET_STOPS.find(x => x.id === id); return [s.lat, s.lng]; });
-        if (pts.length >= 2) layers.push(L.polyline(pts, { color: r.col, weight: 5, dashArray: r.isNight ? '8, 6' : null }).addTo(map));
-      });
+      for (const r of st.routes) {
+        if (r.stopIds.length >= 2) {
+          const pts = await fetchRoadPath(r.stopIds);
+          r.roadPts = pts;
+          layers.push(L.polyline(pts, { color: r.col, weight: 5, opacity: 0.85, dashArray: r.isNight ? '8, 6' : null }).addTo(map));
+        } else { r.roadPts = []; }
+      }
       const activeSet = new Set(); st.routes.forEach(r => r.stopIds.forEach(id => activeSet.add(id)));
       PRESET_STOPS.forEach(s => {
         const cls = activeSet.has(s.id) ? "active-stop" : "preset-stop";
-        const ic = L.divIcon({ className: '', html: `<div class="${cls}">${s.name} (${st.stopPax[s.id]})</div>`, iconSize: new L.Point(104, 22), iconAnchor: new L.Point(52, 11) });
+        const ic = L.divIcon({ className: '', html: `<div class="${cls}">${s.name}(${st.stopPax[s.id]})</div>`, iconSize: new L.Point(96, 20), iconAnchor: new L.Point(48, 10) });
         const mk = L.marker([s.lat, s.lng], { icon: ic }).addTo(map);
         mk.on('click', () => selectPresetStop(s.id)); layers.push(mk);
       });
       st.fleet.forEach(b => {
-        const r = st.routes[b.routeIdx]; if (!r || r.stopIds.length < 2) return;
-        const s0 = PRESET_STOPS.find(x => x.id === r.stopIds[0]);
+        const r = st.routes[b.routeIdx]; if (!r || !r.roadPts || r.roadPts.length < 2) return;
+        const p0 = r.roadPts[0];
         const running = isBusOperating(r, st.h);
         const boxCls = `${r.isNight ? 'bus-night' : 'bus-box'} ${running ? '' : 'bus-rest'}`;
         const ic = L.divIcon({ className: '', html: `<div class="${boxCls}">🚌${r.name}${running ? '' : '(휴식)'}</div>`, iconSize: new L.Point(64, 20), iconAnchor: new L.Point(32, 10) });
-        const mk = L.marker([s0.lat, s0.lng], { icon: ic }).addTo(map);
+        const mk = L.marker(p0, { icon: ic }).addTo(map);
         layers.push(mk); busMarkers[b.uid] = mk;
       });
     }
@@ -325,25 +355,34 @@
     setInterval(() => {
       st.fleet.forEach(b => {
         const r = st.routes[b.routeIdx]; const mk = busMarkers[b.uid];
-        if (!r || r.stopIds.length < 2 || !mk) return;
+        if (!r || !r.roadPts || r.roadPts.length < 2 || !mk) return;
         if (!isBusOperating(r, st.h)) return;
+        const pts = r.roadPts;
+        if (b.idx >= pts.length - 1) b.idx = pts.length - 2;
         const nxt = b.idx + b.dir;
-        if (nxt >= r.stopIds.length || nxt < 0) { b.dir *= -1; return; }
-        const s1 = PRESET_STOPS.find(x => x.id === r.stopIds[b.idx]);
-        const s2 = PRESET_STOPS.find(x => x.id === r.stopIds[nxt]);
-        b.prog += (b.life <= 20 ? 0.008 : 0.015) * spd;
+        if (nxt >= pts.length || nxt < 0) {
+          b.dir *= -1;
+          const endStopId = b.dir === -1 ? r.stopIds[r.stopIds.length - 1] : r.stopIds[0];
+          const wait = st.stopPax[endStopId] || 0;
+          const take = Math.min(wait, b.cap);
+          if (take > 0) { st.stopPax[endStopId] -= take; st.money += Math.floor(take * b.fare * (r.isNight ? 1.5 : 1)); ui(); }
+          return;
+        }
+        const p1 = pts[b.idx], p2 = pts[nxt];
+        const dist = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) || 0.0001;
+        b.prog += ((b.life <= 20 ? 0.00008 : 0.00015) * spd) / dist;
         if (b.prog >= 1) {
           b.prog = 0; b.idx = nxt;
-          const wait = st.stopPax[s2.id] || 0;
-          const take = Math.min(wait, b.cap);
-          if (take > 0) {
-            st.stopPax[s2.id] -= take;
-            const fareMult = r.isNight ? 1.5 : 1;
-            st.money += Math.floor(take * b.fare * fareMult);
-            ui();
-          }
+          r.stopIds.forEach(sid => {
+            const sp = PRESET_STOPS.find(x => x.id === sid);
+            if (sp && Math.hypot(p2[0] - sp.lat, p2[1] - sp.lng) < 0.0004) {
+              const wait = st.stopPax[sid] || 0;
+              const take = Math.min(wait, b.cap);
+              if (take > 0) { st.stopPax[sid] -= take; st.money += Math.floor(take * b.fare * (r.isNight ? 1.5 : 1)); ui(); }
+            }
+          });
         }
-        mk.setLatLng([s1.lat + (s2.lat - s1.lat) * b.prog, s1.lng + (s2.lng - s1.lng) * b.prog]);
+        mk.setLatLng([p1[0] + (p2[0] - p1[0]) * b.prog, p1[1] + (p2[1] - p1[1]) * b.prog]);
       });
     }, 60);
     load();
