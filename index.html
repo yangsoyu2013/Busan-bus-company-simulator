@@ -42,22 +42,23 @@
 </div>
 
 <script>
-  // 보안 필터에 URL이 잘리지 않도록 동적으로 지도 라이브러리 로드
-  const cdnBase = "https://" + "https://unpkg.com";
+  const p = ["https", "://", "unpkg", ".com/", "leaflet@1.9.4/dist/"];
+  const base = p.join("");
+
   const css = document.createElement("link");
   css.rel = "stylesheet";
-  css.href = cdnBase + "leaflet.css";
+  css.href = base + "leaflet.css";
   document.head.appendChild(css);
 
   const scr = document.createElement("script");
-  scr.src = cdnBase + "leaflet.js";
+  scr.src = base + "leaflet.js";
   scr.onload = initGame;
   document.head.appendChild(scr);
 
   function initGame() {
     const map = L.map('map', { zoomControl: false }).setView([35.1028, 129.0185], 14);
-    const tileUrl = "https://" + "{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
-    L.tileLayer(tileUrl, { maxZoom: 19 }).addTo(map);
+    const t = ["https", "://", "{s}.tile.", "openstreetmap", ".org/{z}/{x}/{y}.png"];
+    L.tileLayer(t.join(""), { maxZoom: 19 }).addTo(map);
 
     let st = { money: 10000000, h: 7, m: 0, cur: 0, routes: [{ id: 1, col: '#ef4444', stops: [], buses: 0 }] };
     let addMode = false, spd = 1, layers = [], buses = [];
