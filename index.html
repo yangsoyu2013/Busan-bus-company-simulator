@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>부산 버스 회사 경영 시뮬레이터</title>
+<link rel="stylesheet" href="https://unpkg.com" />
+<script src="https://unpkg.com"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Malgun Gothic', sans-serif; user-select: none; }
+  body, html { width: 100%; height: 100%; overflow: hidden; background: #1a1a1a; }
+  #map { width: 100%; height: 100%; z-index: 1; }
+
+  /* 상단 상태바 */
+  .top-bar {
+    position: fixed; top: 10px; left: 10px; right: 10px; z-index: 1000;
+    background: rgba(20, 28, 40, 0.92); color: #fff;
+    padding: 10px 14px; border-radius: 14px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+  .money { font-size: 16px; font-weight: bold; color: #4ade80; }
+  .badge { padding: 3px 8px; border-radius: 8px; font-weight: bold; font-size: 12px; }
+  .status-free { background: #16a34a; color: #fff; }
+  .status-normal { background: #ca8a04; color: #fff; }
+  .status-rush { background: #dc2626; color: #fff; animation: pulse 1s infinite; }
+
+  @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.7; } 100% { opacity: 1; } }
+
+  /* 하단 컨트롤 패널 */
+  .bottom-panel {
+    position: fixed; bottom: 12px; left: 10px; right: 10px; z-index: 1000;
+    background: rgba(20, 28, 40, 0.94); color: #fff;
+    padding: 12px; border-radius: 16px;
+    box-shadow: 0 -4px 15px rgba(0,0,0,0.4);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  button {
+    border: none; border-radius: 10px; padding: 10px 6px;
+    font-size: 12px; font-weight: bold; color: #fff; cursor: pointer;
+    transition: transform 0.1s;
+  }
+  button:active { transform: scale(0.95); }
+  .btn-stop { background: #2563eb; }
+  .btn-stop.active { background: #f59e0b; color: #000; box-shadow: 0 0 10px #f59e0b; }
+  .btn-bus { background: #059669; }
+  .btn-route { background: #7c3aed; }
+  .btn-speed { background: #475569; }
+  .btn-reset { background: #991b1b; }
+  .info-text { font-size: 11px; color: #cbd5e1; text-align: center; }
+
+  /* 지도 위 커스텀 아이콘 */
+  .stop-marker {
+    background: #ffffff; border: 3px solid #2563eb; border-radius: 50%;
+    width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: bold; color: #1e293b; box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+  }
+  .bus-marker {
+    background: #facc15; border: 2px solid #000; border-radius: 6px;
+    padding: 2px 4px; font-size: 13px; font-weight: bold; color: #000;
+    white-space: nowrap; box-shadow: 0 3px 6px rgba(0,0,0,0.6);
+    transform: translate(-50%, -50%);
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="row">
+    <span>🚌 부산운수(주)</span>
+    <span class="money" id="moneyDisplay">10,000,000원</span>
+  </div>
+  <div class="row">
+    <span id="timeDisplay">🕒 07:00 (출근 시간)</span>
+    <span id="crowdBadge" class="badge status-rush">🔥 혼잡 (승객 폭발)</span>
+  </div>
+  <div class="row" style="font-size:12px; color:#94a3b8;">
+    <span>노선: <b id="routeCount" style="color:#fff">1</b>번</span>
+    <span>정류장: <b id="stopCount" style="color:#fff">0</b>개</span>
+    <span>보유 버스: <b id="busCount" style="color:#fff">0</b>대</span>
+  </div>
+</div>
+
+<div id="map"></div>
+
+<div class="bottom-panel">
+  <div class="info-text" id="guideText">지도를 터치·드래그해 둘러보고 [정류장 설치]를 눌러 노선을 만드세요!</div>
+  <div class="btn-grid">
+    <button class="btn-stop" id="btnAddStop" onclick="toggleStopMode()">📍 정류장 설치<br>(50만 원)</button>
+    <button class="btn-bus" onclick="buyBus()">🚌 버스 투입<br>(300만 원)</button>
+    <button class="btn-route" onclick="nextRoute()">🔀 새 노선 추가<br>(현재: 1번)</button>
+    <button class="btn-speed" id="btnSpeed" onclick="toggleSpeed()">⏩ 속도: 1배속</button>
+    <button class="btn-stop" style="background:#0284c7" onclick="saveGame(true)">💾 수동 저장</button>
+    <button class="btn-reset" onclick="resetGame()">🗑️ 초기화</button>
+  </div>
+</div>
+
+<script>
+  // 1. 부산 서구/중구 일대 중심 실제 지도 초기화 (터치 및 드래그 자유 이동)
+  const map = L.map('map', { zoomControl: false }).setView([35.1028, 129.0185], 14);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '© OpenStreetMap'
+  }).addTo(map);
+
+  // 게임 상태 데이터
+  let state = {
+    money: 10000000,
+    hour: 7,
+    minute: 0,
+    currentRouteId: 0,
+    routes: [
+      { id: 1, color: '#ef4444', stops: [], buses: 0 }
+    ]
+  };
+
+  let addStopMode = false;
+  let gameSpeed = 1;
+  let mapLayers = { stops: [], lines: [], buses: [] };
+  let activeBusObjects = [];
+
+  const routeColors = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
+
+  // 저장된 데이터 불러오기
+  function loadGame() {
+    const saved = localStorage.getItem('busanBusSave_v1');
+    if (saved) {
+      try {
+        state = JSON.parse(saved);
+      } catch (e) {}
+    }
+    rebuildMapObjects();
+    updateUI();
+  }
+
+  function saveGame(alertShow = false) {
+    localStorage.setItem('busanBusSave_v1', JSON.stringify(state));
+    if (alertShow) alert('현재 회사 상태가 스마트폰에 저장되었습니다!');
+  }
+
+  function resetGame() {
+    if (confirm('정말 회사를 초기화하고 처음부터 시작할까요?')) {
+      localStorage.removeItem('busanBusSave_v1');
+      location.reload();
+    }
+  }
+
+  // 시간대별 혼잡도 계산
+  function getTrafficStatus(hour) {
+    if ((hour >= 7 && hour <= 9) || (hour >= 17 && hour <= 19)) {
+      return { text: '🔥 혼잡 (출퇴근 러시)', class: 'status-rush', rate: 3, desc: '출퇴근/등하교 시간' };
+    } else if (hour >= 10 && hour <= 16) {
+      return { text: '🙂 보통 (일반 승객)', class: 'status-normal', rate: 1.5, desc: '낮 시간대' };
+    } else {
+      return { text: '🌿 여유 (승객 적음)', class: 'status-free', rate: 0.6, desc: '심야/새벽 시간' };
+    }
+  }
+
+  // 정류장 설치 모드 전환
+  function toggleStopMode() {
+    addStopMode = !addStopMode;
+    const btn = document.getElementById('btnAddStop');
+    const guide = document.getElementById('guideText');
+    if (addStopMode) {
+      btn.classList.add('active');
+      guide.innerText = '👆 지도에서 정류장을 세울 위치를 터치하세요!';
+    } else {
+      btn.classList.remove('active');
+      guide.innerText = '지도를 드래그해 이동하거나 버스를 투입하세요.';
+    }
+  }
+
+  // 지도 터치 시 정류장 생성
+  map.on('click', function(e) {
+    if (!addStopMode) return;
+    if (state.money < 500000) {
+      alert('자금이 부족합니다! (정류장 설치: 50만 원)');
+      toggleStopMode();
+      return;
+    }
+
+    state.money -= 500000;
+    const currentRoute = state.routes[state.currentRouteId];
+    currentRoute.stops.push({
+      lat: e.latlng.lat,
+      lng: e.latlng.lng,
+      passengers: Math.floor(Math.random() * 10) + 5
+    });
+
+    rebuildMapObjects();
+    updateUI();
+    saveGame();
+  });
+
+  // 새 노선 추가 및 전환
+  function nextRoute() {
+    if (state.routes[state.currentRouteId].stops.length < 2) {
+      alert('현재 노선에 정류장을 최소 2개 이상 먼저 만들어주세요!');
+      return;
+    }
+    if (state.currentRouteId + 1 < state.routes.length) {
+      state.currentRouteId++;
+    } else {
+      const nextId = state.routes.length + 1;
+      state.routes.push({
+        id: nextId,
+        color: routeColors[(nextId - 1) % routeColors.length],
+        stops: [],
+        buses: 0
+      });
+      state.currentRouteId = state.routes.length - 1;
+    }
+    updateUI();
+    saveGame();
+  }
+
+  // 버스 구매 및 투입
+  function buyBus() {
+    const currentRoute = state.routes[state.currentRouteId];
+    if (currentRoute.stops.length < 2) {
+      alert('버스를 운행하려면 먼저 정류장을 2개 이상 설치하세요!');
+      return;
+    }
+    if (state.money < 3000000) {
+      alert('자금이 부족합니다! (버스 1대: 300만 원)');
+      return;
+    }
+
+    state.money -= 3000000;
+    currentRoute.buses += 1;
+    spawnBusVisual(state.currentRouteId);
+    updateUI();
+    saveGame();
+  }
+
+  function toggleSpeed() {
+    gameSpeed = gameSpeed === 1 ? 2 : (gameSpeed === 2 ? 4 : 1);
+    document.getElementById('btnSpeed').innerText = `⏩ 속도: ${gameSpeed}배속`;
+  }
+
+  // 지도 위 정류장, 노선, 버스 다시 그리기
+  function rebuildMapObjects() {
+    mapLayers.stops.forEach(m => map.removeLayer(m));
+    mapLayers.lines.forEach(l => map.removeLayer(l));
+    mapLayers.buses.forEach(b => map.removeLayer(b));
+    mapLayers = { stops: [], lines: [], buses: [] };
+    activeBusObjects = [];
+
+    state.routes.forEach((route, rIdx) => {
+      const latlngs = [];
+      route.stops.forEach((stop, sIdx) => {
+        latlngs.push([stop.lat, stop.lng]);
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="stop-marker" style="border-color:${route.color}">${stop.passengers}</div>`,
+          iconSize:,
+          iconAnchor: [12, 12]
+        });
+        const marker = L.marker([stop.lat, stop.lng], { icon }).addTo(map);
+        stop.marker = marker;
+        mapLayers.stops.push(marker);
+      });
+
+      if (latlngs.length >= 2) {
+        const polyline = L.polyline(latlngs, { color: route.color, weight: 5, opacity: 0.8 }).addTo(map);
+        mapLayers.lines.push(polyline);
+      }
+
+      for (let i = 0; i < route.buses; i++) {
+        spawnBusVisual(rIdx, i);
+      }
+    });
+  }
+
+  function spawnBusVisual(routeIdx, offsetIdx = 0) {
+    const route = state.routes[routeIdx];
+    if (route.stops.length < 2) return;
+    const startStop = route.stops[0];
+    const icon = L.divIcon({
+      className: '',
+      html: `<div class="bus-marker">🚌${route.id}번</div>`,
+      iconSize: [44, 22]
+    });
+    const marker = L.marker([startStop.lat, startStop.lng], { icon }).addTo(map);
+    mapLayers.buses.push(marker);
+
+    activeBusObjects.push({
+      routeIdx: routeIdx,
+      marker: marker,
+      currentStopIdx: 0,
+      direction: 1,
+      progress: (offsetIdx * 0.25) % 1,
+      passengersOnBoard: 0
+    });
+  }
+
+  // UI 텍스트 갱신
+  function updateUI() {
+    document.getElementById('moneyDisplay').innerText = state.money.toLocaleString() + '원';
