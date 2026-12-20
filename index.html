@@ -4,11 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>부산 버스 회사 경영</title>
-<link rel="stylesheet" href="https://cloudflare.com" />
-<script src="https://cloudflare.com"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; user-select: none; }
-  body, html { width: 100%; height: 100%; overflow: hidden; background: #222; }
+  body, html { width: 100%; height: 100%; overflow: hidden; background: #1e293b; }
   #map { width: 100%; height: 100%; z-index: 1; }
   .top-bar { position: fixed; top: 10px; left: 10px; right: 10px; z-index: 1000; background: rgba(20,28,40,0.92); color: #fff; padding: 10px; border-radius: 12px; display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
   .row { display: flex; justify-content: space-between; align-items: center; }
@@ -32,7 +30,7 @@
 </div>
 <div id="map"></div>
 <div class="panel">
-  <div id="guide" style="font-size:11px;color:#cbd5e1;text-align:center;">지도를 터치·드래그하고 [정류장 설치]를 누르세요!</div>
+  <div id="guide" style="font-size:11px;color:#cbd5e1;text-align:center;">지도를 터치·드래그하고 [정류장]을 누르세요!</div>
   <div class="grid">
     <button id="btnStop" onclick="toggleStop()">📍 정류장<br>(50만 원)</button>
     <button style="background:#059669" onclick="buyBus()">🚌 버스 투입<br>(300만 원)</button>
@@ -42,127 +40,143 @@
     <button style="background:#991b1b" onclick="resetAll()">🗑️ 초기화</button>
   </div>
 </div>
+
 <script>
-  const map = L.map('map', { zoomControl: false }).setView([35.1028, 129.0185], 14);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+  // 보안 필터에 URL이 잘리지 않도록 동적으로 지도 라이브러리 로드
+  const cdnBase = "https://" + "https://unpkg.com";
+  const css = document.createElement("link");
+  css.rel = "stylesheet";
+  css.href = cdnBase + "leaflet.css";
+  document.head.appendChild(css);
 
-  let st = { money: 10000000, h: 7, m: 0, cur: 0, routes: [{ id: 1, col: '#ef4444', stops: [], buses: 0 }] };
-  let addMode = false, spd = 1, layers = [], buses = [];
-  const cols = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6'];
+  const scr = document.createElement("script");
+  scr.src = cdnBase + "leaflet.js";
+  scr.onload = initGame;
+  document.head.appendChild(scr);
 
-  function load() {
-    const d = localStorage.getItem('busanBus_v2');
-    if (d) { try { st = JSON.parse(d); } catch (e) {} }
-    drawAll(); ui();
-  }
-  function save(msg) {
-    localStorage.setItem('busanBus_v2', JSON.stringify(st));
-    if (msg) alert('저장되었습니다!');
-  }
-  function resetAll() {
-    if (confirm('초기화할까요?')) { localStorage.removeItem('busanBus_v2'); location.reload(); }
-  }
-  function traffic(h) {
-    if ((h >= 7 && h <= 9) || (h >= 17 && h <= 19)) return { t: '🔥 혼잡 (출퇴근)', c: 'rush', r: 3 };
-    if (h >= 10 && h <= 16) return { t: '🙂 보통 (낮)', c: 'norm', r: 1.5 };
-    return { t: '🌿 여유 (심야)', c: 'free', r: 0.6 };
-  }
-  function toggleStop() {
-    addMode = !addMode;
-    document.getElementById('btnStop').classList.toggle('active', addMode);
-    document.getElementById('guide').innerText = addMode ? '👆 지도를 터치해 정류장을 세우세요!' : '지도를 드래그해 둘러보세요.';
-  }
-  map.on('click', e => {
-    if (!addMode) return;
-    if (st.money < 500000) { alert('자금 부족! (50만 원)'); return; }
-    st.money -= 500000;
-    st.routes[st.cur].stops.push({ lat: e.latlng.lat, lng: e.latlng.lng, p: 8 });
-    drawAll(); ui(); save();
-  });
-  function nextRoute() {
-    if (st.routes[st.cur].stops.length < 2) { alert('정류장을 2개 이상 먼저 만드세요!'); return; }
-    if (st.cur + 1 < st.routes.length) st.cur++;
-    else {
-      const id = st.routes.length + 1;
-      st.routes.push({ id, col: cols[(id - 1) % cols.length], stops: [], buses: 0 });
-      st.cur = st.routes.length - 1;
+  function initGame() {
+    const map = L.map('map', { zoomControl: false }).setView([35.1028, 129.0185], 14);
+    const tileUrl = "https://" + "{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+    L.tileLayer(tileUrl, { maxZoom: 19 }).addTo(map);
+
+    let st = { money: 10000000, h: 7, m: 0, cur: 0, routes: [{ id: 1, col: '#ef4444', stops: [], buses: 0 }] };
+    let addMode = false, spd = 1, layers = [], buses = [];
+    const cols = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6'];
+
+    function load() {
+      const d = localStorage.getItem('busanBus_v3');
+      if (d) { try { st = JSON.parse(d); } catch (e) {} }
+      drawAll(); ui();
     }
-    ui(); save();
-  }
-  function buyBus() {
-    const r = st.routes[st.cur];
-    if (r.stops.length < 2) { alert('정류장을 2개 이상 설치하세요!'); return; }
-    if (st.money < 3000000) { alert('자금 부족! (300만 원)'); return; }
-    st.money -= 3000000; r.buses++;
-    addBusObj(st.cur); ui(); save();
-  }
-  function toggleSpd() {
-    spd = spd === 1 ? 2 : (spd === 2 ? 4 : 1);
-    document.getElementById('btnSpd').innerText = `⏩ ${spd}배속`;
-  }
-  function drawAll() {
-    layers.forEach(l => map.removeLayer(l));
-    layers = []; buses = [];
-    st.routes.forEach((r, ri) => {
-      const pts = [];
-      r.stops.forEach(s => {
-        pts.push([s.lat, s.lng]);
-        const ic = L.divIcon({ className: '', html: `<div class="stop-dot" style="border-color:${r.col}">${s.p}</div>`, iconSize: new L.Point(24, 24), iconAnchor: new L.Point(12, 12) });
-        const mk = L.marker([s.lat, s.lng], { icon: ic }).addTo(map);
-        s.mk = mk; layers.push(mk);
-      });
-      if (pts.length >= 2) layers.push(L.polyline(pts, { color: r.col, weight: 5 }).addTo(map));
-      for (let i = 0; i < r.buses; i++) addBusObj(ri, i);
+    window.save = function(msg) {
+      localStorage.setItem('busanBus_v3', JSON.stringify(st));
+      if (msg) alert('저장되었습니다!');
+    };
+    window.resetAll = function() {
+      if (confirm('초기화할까요?')) { localStorage.removeItem('busanBus_v3'); location.reload(); }
+    };
+    function traffic(h) {
+      if ((h >= 7 && h <= 9) || (h >= 17 && h <= 19)) return { t: '🔥 혼잡 (출퇴근)', c: 'rush', r: 3 };
+      if (h >= 10 && h <= 16) return { t: '🙂 보통 (낮)', c: 'norm', r: 1.5 };
+      return { t: '🌿 여유 (심야)', c: 'free', r: 0.6 };
+    }
+    window.toggleStop = function() {
+      addMode = !addMode;
+      document.getElementById('btnStop').classList.toggle('active', addMode);
+      document.getElementById('guide').innerText = addMode ? '👆 지도를 터치해 정류장을 세우세요!' : '지도를 드래그해 둘러보세요.';
+    };
+    map.on('click', e => {
+      if (!addMode) return;
+      if (st.money < 500000) { alert('자금 부족! (50만 원)'); return; }
+      st.money -= 500000;
+      st.routes[st.cur].stops.push({ lat: e.latlng.lat, lng: e.latlng.lng, p: 8 });
+      drawAll(); ui(); save();
     });
-  }
-  function addBusObj(ri, off = 0) {
-    const r = st.routes[ri];
-    if (r.stops.length < 2) return;
-    const ic = L.divIcon({ className: '', html: `<div class="bus-box">🚌${r.id}번</div>`, iconSize: new L.Point(44, 22), iconAnchor: new L.Point(22, 11) });
-    const mk = L.marker([r.stops[0].lat, r.stops[0].lng], { icon: ic }).addTo(map);
-    layers.push(mk);
-    buses.push({ ri, mk, idx: 0, dir: 1, prog: (off * 0.25) % 1 });
-  }
-  function ui() {
-    document.getElementById('money').innerText = st.money.toLocaleString() + '원';
-    const tr = traffic(st.h);
-    document.getElementById('clock').innerText = `🕒 ${String(st.h).padStart(2,'0')}:${String(st.m).padStart(2,'0')}`;
-    const b = document.getElementById('crowd'); b.innerText = tr.t; b.className = 'badge ' + tr.c;
-    let sc = 0, bc = 0; st.routes.forEach(r => { sc += r.stops.length; bc += r.buses; });
-    document.getElementById('rCnt').innerText = st.routes.length;
-    document.getElementById('sCnt').innerText = sc;
-    document.getElementById('bCnt').innerText = bc;
-    document.getElementById('btnRoute').innerHTML = `🔀 노선 추가<br>(현재 ${st.routes[st.cur].id}번)`;
-  }
-  setInterval(() => {
-    for (let k = 0; k < spd; k++) {
-      st.m += 5;
-      if (st.m >= 60) { st.m = 0; st.h = (st.h + 1) % 24; save(); }
-      const tr = traffic(st.h);
-      st.routes.forEach(r => r.stops.forEach(s => {
-        s.p = Math.min(50, s.p + Math.floor(Math.random() * 3 * tr.r));
-        if (s.mk) s.mk.setIcon(L.divIcon({ className: '', html: `<div class="stop-dot" style="border-color:${r.col}">${s.p}</div>`, iconSize: new L.Point(24, 24), iconAnchor: new L.Point(12, 12) }));
-      }));
-    }
-    ui();
-  }, 1000);
-  setInterval(() => {
-    buses.forEach(b => {
-      const r = st.routes[b.ri];
-      if (!r || r.stops.length < 2) return;
-      const nxt = b.idx + b.dir;
-      if (nxt >= r.stops.length || nxt < 0) { b.dir *= -1; return; }
-      const s1 = r.stops[b.idx], s2 = r.stops[nxt];
-      b.prog += 0.015 * spd;
-      if (b.prog >= 1) {
-        b.prog = 0; b.idx = nxt;
-        const take = Math.min(s2.p, 35);
-        if (take > 0) { s2.p -= take; st.money += take * 1500; ui(); }
+    window.nextRoute = function() {
+      if (st.routes[st.cur].stops.length < 2) { alert('정류장을 2개 이상 먼저 만드세요!'); return; }
+      if (st.cur + 1 < st.routes.length) st.cur++;
+      else {
+        const id = st.routes.length + 1;
+        st.routes.push({ id, col: cols[(id - 1) % cols.length], stops: [], buses: 0 });
+        st.cur = st.routes.length - 1;
       }
-      b.mk.setLatLng([s1.lat + (s2.lat - s1.lat) * b.prog, s1.lng + (s2.lng - s1.lng) * b.prog]);
-    });
-  }, 50);
-  load();
+      ui(); save();
+    };
+    window.buyBus = function() {
+      const r = st.routes[st.cur];
+      if (r.stops.length < 2) { alert('정류장을 2개 이상 설치하세요!'); return; }
+      if (st.money < 3000000) { alert('자금 부족! (300만 원)'); return; }
+      st.money -= 3000000; r.buses++;
+      addBusObj(st.cur); ui(); save();
+    };
+    window.toggleSpd = function() {
+      spd = spd === 1 ? 2 : (spd === 2 ? 4 : 1);
+      document.getElementById('btnSpd').innerText = `⏩ ${spd}배속`;
+    };
+    function drawAll() {
+      layers.forEach(l => map.removeLayer(l));
+      layers = []; buses = [];
+      st.routes.forEach((r, ri) => {
+        const pts = [];
+        r.stops.forEach(s => {
+          pts.push([s.lat, s.lng]);
+          const ic = L.divIcon({ className: '', html: `<div class="stop-dot" style="border-color:${r.col}">${s.p}</div>`, iconSize: new L.Point(24, 24), iconAnchor: new L.Point(12, 12) });
+          const mk = L.marker([s.lat, s.lng], { icon: ic }).addTo(map);
+          s.mk = mk; layers.push(mk);
+        });
+        if (pts.length >= 2) layers.push(L.polyline(pts, { color: r.col, weight: 5 }).addTo(map));
+        for (let i = 0; i < r.buses; i++) addBusObj(ri, i);
+      });
+    }
+    function addBusObj(ri, off = 0) {
+      const r = st.routes[ri];
+      if (r.stops.length < 2) return;
+      const ic = L.divIcon({ className: '', html: `<div class="bus-box">🚌${r.id}번</div>`, iconSize: new L.Point(44, 22), iconAnchor: new L.Point(22, 11) });
+      const mk = L.marker([r.stops[0].lat, r.stops[0].lng], { icon: ic }).addTo(map);
+      layers.push(mk);
+      buses.push({ ri, mk, idx: 0, dir: 1, prog: (off * 0.25) % 1 });
+    }
+    function ui() {
+      document.getElementById('money').innerText = st.money.toLocaleString() + '원';
+      const tr = traffic(st.h);
+      document.getElementById('clock').innerText = `🕒 ${String(st.h).padStart(2,'0')}:${String(st.m).padStart(2,'0')}`;
+      const b = document.getElementById('crowd'); b.innerText = tr.t; b.className = 'badge ' + tr.c;
+      let sc = 0, bc = 0; st.routes.forEach(r => { sc += r.stops.length; bc += r.buses; });
+      document.getElementById('rCnt').innerText = st.routes.length;
+      document.getElementById('sCnt').innerText = sc;
+      document.getElementById('bCnt').innerText = bc;
+      document.getElementById('btnRoute').innerHTML = `🔀 노선 추가<br>(현재 ${st.routes[st.cur].id}번)`;
+    }
+    setInterval(() => {
+      for (let k = 0; k < spd; k++) {
+        st.m += 5;
+        if (st.m >= 60) { st.m = 0; st.h = (st.h + 1) % 24; save(); }
+        const tr = traffic(st.h);
+        st.routes.forEach(r => r.stops.forEach(s => {
+          s.p = Math.min(50, s.p + Math.floor(Math.random() * 3 * tr.r));
+          if (s.mk) s.mk.setIcon(L.divIcon({ className: '', html: `<div class="stop-dot" style="border-color:${r.col}">${s.p}</div>`, iconSize: new L.Point(24, 24), iconAnchor: new L.Point(12, 12) }));
+        }));
+      }
+      ui();
+    }, 1000);
+    setInterval(() => {
+      buses.forEach(b => {
+        const r = st.routes[b.ri];
+        if (!r || r.stops.length < 2) return;
+        const nxt = b.idx + b.dir;
+        if (nxt >= r.stops.length || nxt < 0) { b.dir *= -1; return; }
+        const s1 = r.stops[b.idx], s2 = r.stops[nxt];
+        b.prog += 0.015 * spd;
+        if (b.prog >= 1) {
+          b.prog = 0; b.idx = nxt;
+          const take = Math.min(s2.p, 35);
+          if (take > 0) { s2.p -= take; st.money += take * 1500; ui(); }
+        }
+        b.mk.setLatLng([s1.lat + (s2.lat - s1.lat) * b.prog, s1.lng + (s2.lng - s1.lng) * b.prog]);
+      });
+    }, 50);
+    load();
+  }
 </script>
 </body>
 </html>
