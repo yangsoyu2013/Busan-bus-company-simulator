@@ -3,179 +3,349 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>부산 버스 회사 경영</title>
+<title>부산 버스 회사 경영 v3.1</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; user-select: none; }
   body, html { width: 100%; height: 100%; overflow: hidden; background: #1e293b; }
   #map { width: 100%; height: 100%; z-index: 1; }
-  .top-bar { position: fixed; top: 10px; left: 10px; right: 10px; z-index: 1000; background: rgba(20,28,40,0.92); color: #fff; padding: 10px; border-radius: 12px; display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
+  .top-bar { position: fixed; top: 8px; left: 8px; right: 8px; z-index: 1000; background: rgba(15,23,42,0.94); color: #fff; padding: 9px 12px; border-radius: 12px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; box-shadow: 0 4px 10px rgba(0,0,0,0.4); }
   .row { display: flex; justify-content: space-between; align-items: center; }
-  .money { font-size: 16px; font-weight: bold; color: #4ade80; }
-  .badge { padding: 2px 8px; border-radius: 6px; font-weight: bold; font-size: 12px; }
-  .rush { background: #dc2626; } .norm { background: #ca8a04; } .free { background: #16a34a; }
-  .panel { position: fixed; bottom: 10px; left: 10px; right: 10px; z-index: 1000; background: rgba(20,28,40,0.94); color: #fff; padding: 10px; border-radius: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .money { font-size: 15px; font-weight: bold; color: #4ade80; }
+  .badge { padding: 2px 7px; border-radius: 6px; font-weight: bold; font-size: 11px; }
+  .rush { background: #dc2626; } .norm { background: #ca8a04; } .free { background: #16a34a; } .night { background: #312e81; border: 1px solid #818cf8; }
+  .toast { position: fixed; top: 98px; left: 10px; right: 10px; z-index: 1100; background: #1e3a8a; border: 1px solid #60a5fa; color: #fff; padding: 9px 12px; border-radius: 10px; font-size: 11px; font-weight: bold; display: none; justify-content: space-between; align-items: center; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+  .panel { position: fixed; bottom: 8px; left: 8px; right: 8px; z-index: 1000; background: rgba(15,23,42,0.95); color: #fff; padding: 10px; border-radius: 14px; display: flex; flex-direction: column; gap: 6px; }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  button { border: none; border-radius: 8px; padding: 9px 4px; font-size: 12px; font-weight: bold; color: #fff; background: #2563eb; }
+  button { border: none; border-radius: 8px; padding: 8px 4px; font-size: 11px; font-weight: bold; color: #fff; background: #2563eb; cursor: pointer; }
   button:active { transform: scale(0.95); }
+  button:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
   .active { background: #f59e0b !important; color: #000 !important; }
-  .stop-dot { background: #fff; border: 3px solid #2563eb; border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; color: #000; }
-  .bus-box { background: #facc15; border: 2px solid #000; border-radius: 5px; padding: 1px 4px; font-size: 12px; font-weight: bold; color: #000; white-space: nowrap; }
+  .preset-stop { background: #334155; border: 2px solid #94a3b8; color: #fff; border-radius: 12px; padding: 2px 6px; font-size: 10px; font-weight: bold; white-space: nowrap; text-align: center; }
+  .active-stop { background: #fff; border: 3px solid #2563eb; color: #000; border-radius: 12px; padding: 2px 6px; font-size: 11px; font-weight: bold; white-space: nowrap; text-align: center; }
+  .bus-box { background: #facc15; border: 2px solid #000; border-radius: 5px; padding: 1px 4px; font-size: 11px; font-weight: bold; color: #000; white-space: nowrap; }
+  .bus-night { background: #312e81; border: 2px solid #a5b4fc; border-radius: 5px; padding: 1px 4px; font-size: 11px; font-weight: bold; color: #fff; white-space: nowrap; }
+  .bus-rest { opacity: 0.45; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 2000; display: none; align-items: center; justify-content: center; padding: 14px; }
+  .modal-box { background: #1e293b; color: #fff; width: 100%; max-width: 380px; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 9px; max-height: 85vh; overflow-y: auto; }
+  .step-box { background: #0f172a; padding: 9px; border-radius: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .step-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .opt-btn { background: #334155; padding: 9px 4px; font-size: 11px; border: 2px solid transparent; }
+  .opt-btn.sel { background: #1d4ed8; border-color: #60a5fa; color: #fff; }
+  .scrap-item { background: #334155; padding: 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; }
 </style>
 </head>
 <body>
 <div class="top-bar">
-  <div class="row"><span>🚌 부산운수(주)</span><span class="money" id="money">10,000,000원</span></div>
-  <div class="row"><span id="clock">🕒 07:00</span><span id="crowd" class="badge rush">🔥 혼잡</span></div>
-  <div class="row" style="font-size:12px;color:#94a3b8;"><span>노선:<b id="rCnt" style="color:#fff">1</b></span><span>정류장:<b id="sCnt" style="color:#fff">0</b></span><span>버스:<b id="bCnt" style="color:#fff">0</b></span></div>
+  <div class="row"><span onclick="renameCompany()">🚌 <b id="compName">부산운수(주)</b> ✏️</span><span class="money" id="money">300,000,000원</span></div>
+  <div class="row"><span id="clock">🕒 1일차 07:00</span><span id="crowd" class="badge rush">🔥 혼잡</span></div>
+  <div class="row" style="font-size:11px;color:#94a3b8;"><span>노선: <b id="curRouteName" style="color:#fff">1번 [일반]</b></span><span>정류장: <b id="sCnt" style="color:#fff">0</b>개</span><span>보유: <b id="bCnt" style="color:#fff">0</b>대</span></div>
 </div>
+<div class="toast" id="infoToast"><span id="toastMsg">알림</span><button style="background:#fff;color:#000;padding:4px 8px;width:auto;" onclick="closeToast()">확인</button></div>
 <div id="map"></div>
 <div class="panel">
-  <div id="guide" style="font-size:11px;color:#cbd5e1;text-align:center;">지도를 터치·드래그하고 [정류장]을 누르세요!</div>
+  <div id="guide" style="font-size:11px;color:#cbd5e1;text-align:center;">지도 위 정류장을 터치해 노선을 만들고 버스를 투입하세요!</div>
   <div class="grid">
-    <button id="btnStop" onclick="toggleStop()">📍 정류장<br>(50만 원)</button>
-    <button style="background:#059669" onclick="buyBus()">🚌 버스 투입<br>(300만 원)</button>
-    <button id="btnRoute" style="background:#7c3aed" onclick="nextRoute()">🔀 노선 추가<br>(현재 1번)</button>
+    <button id="btnStop" onclick="toggleStop()">📍 정류장 연결<br>(100만 원)</button>
+    <button style="background:#059669" onclick="openShop()">🚌 버스 구매<br>(차종 선택)</button>
+    <button style="background:#7c3aed" onclick="manageRoute()">🔀 노선 관리<br>(일반·심야)</button>
+    <button style="background:#d97706" onclick="openGarage()">🔧 차고지<br>·유지비·폐차</button>
     <button id="btnSpd" style="background:#475569" onclick="toggleSpd()">⏩ 1배속</button>
-    <button style="background:#0284c7" onclick="save(true)">💾 저장</button>
-    <button style="background:#991b1b" onclick="resetAll()">🗑️ 초기화</button>
+    <button style="background:#0284c7" onclick="save(true)">💾 수동 저장</button>
   </div>
 </div>
+<div class="modal" id="shopModal">
+  <div class="modal-box">
+    <div class="row"><b>🚌 버스 맞춤 구매</b><button style="background:#64748b;padding:4px 8px;width:auto;" onclick="closeModals()">닫기</button></div>
+    <div class="step-box">
+      <div style="font-size:11px;color:#94a3b8;">1단계: 차량 크기 선택</div>
+      <div class="step-grid">
+        <button class="opt-btn sel" id="size-small" onclick="pickSize('small')">소형 (마을버스)</button>
+        <button class="opt-btn" id="size-large" onclick="pickSize('large')">대형 (시내버스)</button>
+      </div>
+    </div>
+    <div class="step-box">
+      <div style="font-size:11px;color:#94a3b8;" id="bodyLabel">2단계: 차체 형태 (소형은 일반 자동 선택)</div>
+      <div class="step-grid">
+        <button class="opt-btn sel" id="body-normal" onclick="pickBody('normal')">일반 버스</button>
+        <button class="opt-btn" id="body-low" onclick="pickBody('low')" disabled>저상 버스</button>
+      </div>
+    </div>
+    <div class="step-box">
+      <div style="font-size:11px;color:#94a3b8;" id="fuelLabel">3단계: 연식 및 연료 선택</div>
+      <div class="step-grid">
+        <button class="opt-btn sel" id="fuel-old" onclick="pickFuel('old')">구종 + 휘발유(가스)</button>
+        <button class="opt-btn" id="fuel-new" onclick="pickFuel('new')">신종 + 전기(수소)</button>
+      </div>
+    </div>
+    <div id="previewBox" style="background:#334155;padding:10px;border-radius:10px;font-size:12px;line-height:1.5;"></div>
+    <button style="background:#059669;padding:11px;font-size:13px;" id="confirmBuyBtn" onclick="confirmBuy()">구매하기</button>
+  </div>
+</div>
+
+<div class="modal" id="garageModal"><div class="modal-box"><div class="row"><b>🔧 차고지 · 유지비 · 폐차 관리</b><button style="background:#64748b;padding:4px 8px;width:auto;" onclick="closeModals()">닫기</button></div><div id="garageSummary" style="font-size:11px;color:#cbd5e1;background:#0f172a;padding:8px;border-radius:8px;"></div><div id="garageList" style="display:flex;flex-direction:column;gap:6px;"></div></div></div>
 
 <script>
   const p = ["https", "://", "unpkg", ".com/", "leaflet@1.9.4/dist/"];
   const base = p.join("");
+  const css = document.createElement("link"); css.rel = "stylesheet"; css.href = base + "leaflet.css"; document.head.appendChild(css);
+  const scr = document.createElement("script"); scr.src = base + "leaflet.js"; scr.onload = initGame; document.head.appendChild(scr);
 
-  const css = document.createElement("link");
-  css.rel = "stylesheet";
-  css.href = base + "leaflet.css";
-  document.head.appendChild(css);
+  const PRESET_STOPS = [
+    { id: 1, name: "충무동교차로", lat: 35.0975, lng: 129.0235 },
+    { id: 2, name: "자갈치시장", lat: 35.0968, lng: 129.0298 },
+    { id: 3, name: "남포동비프광장", lat: 35.0985, lng: 129.0325 },
+    { id: 4, name: "토성역·아미동입구", lat: 35.1008, lng: 129.0195 },
+    { id: 5, name: "아미파출소", lat: 35.1016, lng: 129.0183 },
+    { id: 6, name: "천마마을", lat: 35.0955, lng: 129.0145 },
+    { id: 7, name: "알로이시오초교", lat: 35.0946, lng: 129.0155 },
+    { id: 8, name: "부산대학병원", lat: 35.1012, lng: 129.0188 },
+    { id: 9, name: "부민사거리", lat: 35.1045, lng: 129.0198 },
+    { id: 10, name: "동아대부민캠퍼스", lat: 35.1058, lng: 129.0185 },
+    { id: 11, name: "서대신역", lat: 35.1112, lng: 129.0148 },
+    { id: 12, name: "서대신골목시장", lat: 35.1128, lng: 129.0132 },
+    { id: 13, name: "구덕운동장", lat: 35.1165, lng: 129.0155 },
+    { id: 14, name: "동대신역", lat: 35.1105, lng: 129.0222 },
+    { id: 15, name: "보수동책방골목", lat: 35.1042, lng: 129.0265 },
+    { id: 16, name: "국제시장", lat: 35.1015, lng: 129.0285 },
+    { id: 17, name: "송도해수욕장입구", lat: 35.0785, lng: 129.0175 },
+    { id: 18, name: "암남동주민센터", lat: 35.0845, lng: 129.0190 }
+  ];
+  let selOpt = { size: 'small', body: 'normal', fuel: 'old' };
 
-  const scr = document.createElement("script");
-  scr.src = base + "leaflet.js";
-  scr.onload = initGame;
-  document.head.appendChild(scr);
+  const BUS_CATALOG = {
+    'small-normal-old': { name: '소형 일반 구종+휘발유(가스)버스', price: 20000000, cap: 20, life: 50, maint: 220000, fare: 1480 },
+    'small-normal-new': { name: '소형 일반 신종+전기(수소)버스',   price: 75000000, cap: 24, life: 100, maint: 130000, fare: 1550 },
+    'large-normal-old': { name: '대형 일반 구종+휘발유(가스)버스', price: 55000000, cap: 40, life: 50, maint: 450000, fare: 1550 },
+    'large-normal-new': { name: '대형 일반 신종+전기(수소)버스',   price: 140000000, cap: 42, life: 100, maint: 280000, fare: 1650 },
+    'large-low-new':    { name: '대형 저상 신차+수소전기버스',     price: 200000000, cap: 45, life: 100, maint: 240000, fare: 1750 }
+  };
+
+  function getSelectedSpec() {
+    return BUS_CATALOG[`${selOpt.size}-${selOpt.body}-${selOpt.fuel}`];
+  }
+
+  function syncShopButtons() {
+    const btnSmall = document.getElementById('size-small');
+    const btnLarge = document.getElementById('size-large');
+    const btnNormal = document.getElementById('body-normal');
+    const btnLow = document.getElementById('body-low');
+    const btnOld = document.getElementById('fuel-old');
+    const btnNew = document.getElementById('fuel-new');
+
+    btnSmall.classList.toggle('sel', selOpt.size === 'small');
+    btnLarge.classList.toggle('sel', selOpt.size === 'large');
+
+    if (selOpt.size === 'small') {
+      selOpt.body = 'normal';
+      btnLow.disabled = true;
+      document.getElementById('bodyLabel').innerText = '2단계: 차체 형태 (소형은 일반 자동 선택)';
+    } else {
+      btnLow.disabled = false;
+      document.getElementById('bodyLabel').innerText = '2단계: 차체 형태 선택 (일반 / 저상)';
+    }
+
+    btnNormal.classList.toggle('sel', selOpt.body === 'normal');
+    btnLow.classList.toggle('sel', selOpt.body === 'low');
+
+    if (selOpt.size === 'large' && selOpt.body === 'low') {
+      selOpt.fuel = 'new';
+      btnOld.disabled = true;
+      document.getElementById('fuelLabel').innerText = '3단계: 연식·연료 (대형 저상은 신차+수소전기 자동)';
+    } else {
+      btnOld.disabled = false;
+      document.getElementById('fuelLabel').innerText = '3단계: 연식 및 연료 선택';
+    }
+
+    btnOld.classList.toggle('sel', selOpt.fuel === 'old');
+    btnNew.classList.toggle('sel', selOpt.fuel === 'new');
+
+    const sp = getSelectedSpec();
+    document.getElementById('previewBox').innerHTML = `선택 차량: <b>${sp.name}</b><br>정원: <b>${sp.cap}명</b> | 기본 수명: <b>${sp.life}%</b> | 요금: <b>${sp.fare.toLocaleString()}원</b><br>00시 일일 유지비: <b>${sp.maint.toLocaleString()}원</b>`;
+    document.getElementById('confirmBuyBtn').innerText = `${(sp.price / 10000).toLocaleString()}만 원에 구매 및 투입`;
+  }
+
+  window.pickSize = function(val) { selOpt.size = val; syncShopButtons(); };
+  window.pickBody = function(val) { selOpt.body = val; syncShopButtons(); };
+  window.pickFuel = function(val) { selOpt.fuel = val; syncShopButtons(); };
 
   function initGame() {
-    const map = L.map('map', { zoomControl: false }).setView([35.1028, 129.0185], 14);
+    const map = L.map('map', { zoomControl: false }).setView([35.1015, 129.0210], 14);
     const t = ["https", "://", "{s}.tile.", "openstreetmap", ".org/{z}/{x}/{y}.png"];
     L.tileLayer(t.join(""), { maxZoom: 19 }).addTo(map);
 
-    let st = { money: 10000000, h: 7, m: 0, cur: 0, routes: [{ id: 1, col: '#ef4444', stops: [], buses: 0 }] };
-    let addMode = false, spd = 1, layers = [], buses = [];
-    const cols = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6'];
+    let st = { company: "부산운수(주)", money: 300000000, day: 1, h: 7, m: 0, cur: 0, lastAlertDay: 0, stopPax: {}, routes: [{ id: 1, name: "1번", isNight: false, col: '#ef4444', stopIds: [] }], fleet: [] };
+    PRESET_STOPS.forEach(s => st.stopPax[s.id] = 12);
+    let addMode = false, spd = 1, layers = [], busMarkers = {};
+    const cols = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
 
     function load() {
-      const d = localStorage.getItem('busanBus_v3');
-      if (d) { try { st = JSON.parse(d); } catch (e) {} }
+      const d = localStorage.getItem('busanBus_v6');
+      if (d) { try { st = Object.assign(st, JSON.parse(d)); } catch (e) {} }
       drawAll(); ui();
     }
-    window.save = function(msg) {
-      localStorage.setItem('busanBus_v3', JSON.stringify(st));
-      if (msg) alert('저장되었습니다!');
-    };
-    window.resetAll = function() {
-      if (confirm('초기화할까요?')) { localStorage.removeItem('busanBus_v3'); location.reload(); }
-    };
+    window.save = function(msg) { localStorage.setItem('busanBus_v6', JSON.stringify(st)); if (msg) alert('현재 회사 상태가 저장되었습니다!'); };
+    window.renameCompany = function() { const n = prompt("새 버스 회사 이름을 입력하세요:", st.company); if (n && n.trim()) { st.company = n.trim(); ui(); save(); } };
+    window.closeToast = function() { document.getElementById('infoToast').style.display = 'none'; };
+    function showToast(msg) { document.getElementById('toastMsg').innerText = msg; document.getElementById('infoToast').style.display = 'flex'; }
     function traffic(h) {
-      if ((h >= 7 && h <= 9) || (h >= 17 && h <= 19)) return { t: '🔥 혼잡 (출퇴근)', c: 'rush', r: 3 };
-      if (h >= 10 && h <= 16) return { t: '🙂 보통 (낮)', c: 'norm', r: 1.5 };
-      return { t: '🌿 여유 (심야)', c: 'free', r: 0.6 };
+      if ((h >= 7 && h <= 9) || (h >= 17 && h <= 19)) return { t: '🔥 혼잡 (러시아워)', c: 'rush', r: 3.2 };
+      if (h >= 10 && h <= 16) return { t: '🙂 보통 (낮 시간)', c: 'norm', r: 1.6 };
+      if (h >= 20 && h <= 23) return { t: '🌙 저녁 (여유)', c: 'free', r: 0.9 };
+      return { t: '🦉 심야 (00~05시)', c: 'night', r: 0.7 };
+    }
+    function isBusOperating(route, hour) {
+      if (route.isNight) return (hour >= 23 || hour < 5);
+      return (hour >= 5 && hour <= 23);
     }
     window.toggleStop = function() {
       addMode = !addMode;
       document.getElementById('btnStop').classList.toggle('active', addMode);
-      document.getElementById('guide').innerText = addMode ? '👆 지도를 터치해 정류장을 세우세요!' : '지도를 드래그해 둘러보세요.';
+      document.getElementById('guide').innerText = addMode ? '👆 지도 위 정류장 이름표를 터치해 노선에 추가하세요!' : '지도를 드래그해 둘러보거나 버스를 구매하세요.';
     };
-    map.on('click', e => {
-      if (!addMode) return;
-      if (st.money < 500000) { alert('자금 부족! (50만 원)'); return; }
-      st.money -= 500000;
-      st.routes[st.cur].stops.push({ lat: e.latlng.lat, lng: e.latlng.lng, p: 8 });
-      drawAll(); ui(); save();
-    });
-    window.nextRoute = function() {
-      if (st.routes[st.cur].stops.length < 2) { alert('정류장을 2개 이상 먼저 만드세요!'); return; }
-      if (st.cur + 1 < st.routes.length) st.cur++;
-      else {
-        const id = st.routes.length + 1;
-        st.routes.push({ id, col: cols[(id - 1) % cols.length], stops: [], buses: 0 });
-        st.cur = st.routes.length - 1;
-      }
-      ui(); save();
-    };
-    window.buyBus = function() {
+    function selectPresetStop(stopId) {
+      if (!addMode) { alert(`[${PRESET_STOPS.find(x=>x.id===stopId).name}]\n현재 대기 승객: ${st.stopPax[stopId]}명\n(노선에 추가하려면 아래 [정류장 연결] 버튼을 켜세요!)`); return; }
       const r = st.routes[st.cur];
-      if (r.stops.length < 2) { alert('정류장을 2개 이상 설치하세요!'); return; }
-      if (st.money < 3000000) { alert('자금 부족! (300만 원)'); return; }
-      st.money -= 3000000; r.buses++;
-      addBusObj(st.cur); ui(); save();
+      if (r.stopIds.includes(stopId)) { alert('이미 현재 노선에 포함된 정류장입니다!'); return; }
+      if (st.money < 1000000) { alert('자금 부족! (정류장 연결비: 100만 원)'); return; }
+      st.money -= 1000000; r.stopIds.push(stopId); drawAll(); ui(); save();
+    }
+    window.manageRoute = function() {
+      const curR = st.routes[st.cur];
+      const choice = prompt(`현재 노선: [${curR.name}] (${curR.isNight ? '심야 23~05시' : '일반 05~24시'})\n1: 현재 노선 이름 바꾸기\n2: 새 일반 노선 만들기 (05~24시 운행)\n3: 새 심야 노선 만들기 (23~05시 운행 · 요금 1.5배)\n4: 다른 노선으로 전환하기\n번호 입력 (1~4):`);
+      if (choice === "1") {
+        const rn = prompt("새 노선 이름(번호)을 입력하세요 (예: 서구 3-1, 15번, 심야 1000번):", curR.name);
+        if (rn && rn.trim()) { curR.name = rn.trim(); drawAll(); ui(); save(); }
+      } else if (choice === "2" || choice === "3") {
+        if (curR.stopIds.length < 2) { alert('현재 노선에 정류장을 최소 2개 이상 먼저 연결해주세요!'); return; }
+        const isNight = (choice === "3");
+        const defName = isNight ? `심야 ${st.routes.length + 1}번` : `${st.routes.length + 1}번`;
+        const rn = prompt(`새로 만들 ${isNight ? '심야' : '일반'} 노선 이름을 입력하세요:`, defName);
+        if (rn && rn.trim()) {
+          const id = st.routes.length + 1;
+          st.routes.push({ id, name: rn.trim(), isNight, col: isNight ? '#4f46e5' : cols[(id - 1) % cols.length], stopIds: [] });
+          st.cur = st.routes.length - 1; drawAll(); ui(); save();
+        }
+      } else if (choice === "4") {
+        const list = st.routes.map((r, i) => `${i + 1}: ${r.name} [${r.isNight ? '심야' : '일반'}] (${r.stopIds.length}개 정류장)`).join("\n");
+        const idx = parseInt(prompt("전환할 노선 번호를 입력하세요:\n" + list)) - 1;
+        if (idx >= 0 && idx < st.routes.length) { st.cur = idx; drawAll(); ui(); }
+      }
     };
-    window.toggleSpd = function() {
-      spd = spd === 1 ? 2 : (spd === 2 ? 4 : 1);
-      document.getElementById('btnSpd').innerText = `⏩ ${spd}배속`;
+    window.openShop = function() {
+      if (st.routes[st.cur].stopIds.length < 2) { alert('버스를 사려면 먼저 현재 노선에 정류장을 2개 이상 연결하세요!'); return; }
+      syncShopButtons();
+      document.getElementById('shopModal').style.display = 'flex';
     };
+    window.confirmBuy = function() {
+      const sp = getSelectedSpec();
+      if (st.money < sp.price) { alert('자금이 부족합니다!'); return; }
+      st.money -= sp.price;
+      st.fleet.push({ uid: Date.now() + Math.random(), routeIdx: st.cur, name: sp.name, price: sp.price, cap: sp.cap, life: sp.life, maint: sp.maint, fare: sp.fare, idx: 0, dir: 1, prog: 0 });
+      closeModals(); drawAll(); ui(); save();
+    };
+    window.openGarage = function() {
+      const list = document.getElementById('garageList');
+      let totalMaint = 0; st.fleet.forEach(b => totalMaint += b.maint);
+      document.getElementById('garageSummary').innerHTML = `보유 차량: <b>${st.fleet.length}대</b> | 매일 00시 정산 유지비: <b style="color:#f87171;">-${totalMaint.toLocaleString()}원</b>`;
+      list.innerHTML = st.fleet.length === 0 ? "보유한 버스가 없습니다." : "";
+      st.fleet.forEach((b, i) => {
+        const rName = st.routes[b.routeIdx] ? st.routes[b.routeIdx].name : "미배정";
+        const warn = b.life <= 20 ? "color:#f87171;" : "color:#4ade80;";
+        const scrapVal = Math.floor(b.price * 0.1);
+        const div = document.createElement('div'); div.className = 'scrap-item';
+        div.innerHTML = `<div><b>[${rName}] ${b.name}</b><br><span style="${warn}">수명: ${Math.max(0, Math.floor(b.life))}%</span> | 일유지비: ${(b.maint/10000)}만</div><button style="background:#dc2626;padding:6px 8px;width:auto;" onclick="scrapBus(${i})">폐차 (+${(scrapVal/10000).toLocaleString()}만)</button>`;
+        list.appendChild(div);
+      });
+      const resetBtn = document.createElement('button'); resetBtn.style = "background:#7f1d1d;margin-top:8px;"; resetBtn.innerText = "🗑️ 게임 전체 초기화 (3억 원 재시작)";
+      resetBtn.onclick = () => { if (confirm('정말 모든 데이터를 초기화하고 3억 원으로 다시 시작할까요?')) { localStorage.removeItem('busanBus_v6'); location.reload(); } };
+      list.appendChild(resetBtn);
+      document.getElementById('garageModal').style.display = 'flex';
+    };
+    window.scrapBus = function(i) { const b = st.fleet[i]; st.money += Math.floor(b.price * 0.1); st.fleet.splice(i, 1); openGarage(); drawAll(); ui(); save(); };
+    window.closeModals = function() { document.getElementById('shopModal').style.display = 'none'; document.getElementById('garageModal').style.display = 'none'; };
+    window.toggleSpd = function() { spd = spd === 1 ? 2 : (spd === 2 ? 4 : 1); document.getElementById('btnSpd').innerText = `⏩ ${spd}배속`; };
     function drawAll() {
-      layers.forEach(l => map.removeLayer(l));
-      layers = []; buses = [];
-      st.routes.forEach((r, ri) => {
-        const pts = [];
-        r.stops.forEach(s => {
-          pts.push([s.lat, s.lng]);
-          const ic = L.divIcon({ className: '', html: `<div class="stop-dot" style="border-color:${r.col}">${s.p}</div>`, iconSize: new L.Point(24, 24), iconAnchor: new L.Point(12, 12) });
-          const mk = L.marker([s.lat, s.lng], { icon: ic }).addTo(map);
-          s.mk = mk; layers.push(mk);
-        });
-        if (pts.length >= 2) layers.push(L.polyline(pts, { color: r.col, weight: 5 }).addTo(map));
-        for (let i = 0; i < r.buses; i++) addBusObj(ri, i);
+      layers.forEach(l => map.removeLayer(l)); layers = []; busMarkers = {};
+      st.routes.forEach(r => {
+        const pts = r.stopIds.map(id => { const s = PRESET_STOPS.find(x => x.id === id); return [s.lat, s.lng]; });
+        if (pts.length >= 2) layers.push(L.polyline(pts, { color: r.col, weight: 5, dashArray: r.isNight ? '8, 6' : null }).addTo(map));
+      });
+      const activeSet = new Set(); st.routes.forEach(r => r.stopIds.forEach(id => activeSet.add(id)));
+      PRESET_STOPS.forEach(s => {
+        const cls = activeSet.has(s.id) ? "active-stop" : "preset-stop";
+        const ic = L.divIcon({ className: '', html: `<div class="${cls}">${s.name} (${st.stopPax[s.id]})</div>`, iconSize: new L.Point(104, 22), iconAnchor: new L.Point(52, 11) });
+        const mk = L.marker([s.lat, s.lng], { icon: ic }).addTo(map);
+        mk.on('click', () => selectPresetStop(s.id)); layers.push(mk);
+      });
+      st.fleet.forEach(b => {
+        const r = st.routes[b.routeIdx]; if (!r || r.stopIds.length < 2) return;
+        const s0 = PRESET_STOPS.find(x => x.id === r.stopIds[0]);
+        const running = isBusOperating(r, st.h);
+        const boxCls = `${r.isNight ? 'bus-night' : 'bus-box'} ${running ? '' : 'bus-rest'}`;
+        const ic = L.divIcon({ className: '', html: `<div class="${boxCls}">🚌${r.name}${running ? '' : '(휴식)'}</div>`, iconSize: new L.Point(64, 20), iconAnchor: new L.Point(32, 10) });
+        const mk = L.marker([s0.lat, s0.lng], { icon: ic }).addTo(map);
+        layers.push(mk); busMarkers[b.uid] = mk;
       });
     }
-    function addBusObj(ri, off = 0) {
-      const r = st.routes[ri];
-      if (r.stops.length < 2) return;
-      const ic = L.divIcon({ className: '', html: `<div class="bus-box">🚌${r.id}번</div>`, iconSize: new L.Point(44, 22), iconAnchor: new L.Point(22, 11) });
-      const mk = L.marker([r.stops[0].lat, r.stops[0].lng], { icon: ic }).addTo(map);
-      layers.push(mk);
-      buses.push({ ri, mk, idx: 0, dir: 1, prog: (off * 0.25) % 1 });
-    }
     function ui() {
+      const curR = st.routes[st.cur];
+      document.getElementById('compName').innerText = st.company;
       document.getElementById('money').innerText = st.money.toLocaleString() + '원';
       const tr = traffic(st.h);
-      document.getElementById('clock').innerText = `🕒 ${String(st.h).padStart(2,'0')}:${String(st.m).padStart(2,'0')}`;
-      const b = document.getElementById('crowd'); b.innerText = tr.t; b.className = 'badge ' + tr.c;
-      let sc = 0, bc = 0; st.routes.forEach(r => { sc += r.stops.length; bc += r.buses; });
-      document.getElementById('rCnt').innerText = st.routes.length;
-      document.getElementById('sCnt').innerText = sc;
-      document.getElementById('bCnt').innerText = bc;
-      document.getElementById('btnRoute').innerHTML = `🔀 노선 추가<br>(현재 ${st.routes[st.cur].id}번)`;
+      document.getElementById('clock').innerText = `🕒 ${st.day}일차 ${String(st.h).padStart(2,'0')}:${String(st.m).padStart(2,'0')}`;
+      const badge = document.getElementById('crowd'); badge.innerText = tr.t; badge.className = 'badge ' + tr.c;
+      document.getElementById('curRouteName').innerText = `${curR.name} [${curR.isNight ? '심야' : '일반'}]`;
+      document.getElementById('sCnt').innerText = curR.stopIds.length;
+      document.getElementById('bCnt').innerText = st.fleet.length;
     }
     setInterval(() => {
       for (let k = 0; k < spd; k++) {
-        st.m += 5;
-        if (st.m >= 60) { st.m = 0; st.h = (st.h + 1) % 24; save(); }
+        st.m += 10;
+        if (st.m >= 60) {
+          st.m = 0; st.h++;
+          if (st.h >= 24) {
+            st.h = 0; st.day++;
+            let totalMaint = 0, oldCount = 0;
+            st.fleet.forEach(b => { totalMaint += b.maint; b.life = Math.max(0, b.life - 2.5); if (b.life <= 20) oldCount++; });
+            st.money -= totalMaint;
+            let alertMsg = `🧾 [00시 정산] 일일 유지비 -${totalMaint.toLocaleString()}원 차감`;
+            if (oldCount > 0 && st.day - st.lastAlertDay >= 2) {
+              st.lastAlertDay = st.day;
+              alertMsg += ` | ⚠️ 노후 버스 ${oldCount}대 폐차 권장!`;
+            }
+            if (totalMaint > 0) showToast(alertMsg);
+            save();
+          }
+        }
         const tr = traffic(st.h);
-        st.routes.forEach(r => r.stops.forEach(s => {
-          s.p = Math.min(50, s.p + Math.floor(Math.random() * 3 * tr.r));
-          if (s.mk) s.mk.setIcon(L.divIcon({ className: '', html: `<div class="stop-dot" style="border-color:${r.col}">${s.p}</div>`, iconSize: new L.Point(24, 24), iconAnchor: new L.Point(12, 12) }));
-        }));
+        PRESET_STOPS.forEach(s => { st.stopPax[s.id] = Math.min(60, st.stopPax[s.id] + Math.floor(Math.random() * 3 * tr.r)); });
       }
-      ui();
-    }, 1000);
+      drawAll(); ui();
+    }, 1500);
     setInterval(() => {
-      buses.forEach(b => {
-        const r = st.routes[b.ri];
-        if (!r || r.stops.length < 2) return;
+      st.fleet.forEach(b => {
+        const r = st.routes[b.routeIdx]; const mk = busMarkers[b.uid];
+        if (!r || r.stopIds.length < 2 || !mk) return;
+        if (!isBusOperating(r, st.h)) return;
         const nxt = b.idx + b.dir;
-        if (nxt >= r.stops.length || nxt < 0) { b.dir *= -1; return; }
-        const s1 = r.stops[b.idx], s2 = r.stops[nxt];
-        b.prog += 0.015 * spd;
+        if (nxt >= r.stopIds.length || nxt < 0) { b.dir *= -1; return; }
+        const s1 = PRESET_STOPS.find(x => x.id === r.stopIds[b.idx]);
+        const s2 = PRESET_STOPS.find(x => x.id === r.stopIds[nxt]);
+        b.prog += (b.life <= 20 ? 0.008 : 0.015) * spd;
         if (b.prog >= 1) {
           b.prog = 0; b.idx = nxt;
-          const take = Math.min(s2.p, 35);
-          if (take > 0) { s2.p -= take; st.money += take * 1500; ui(); }
+          const wait = st.stopPax[s2.id] || 0;
+          const take = Math.min(wait, b.cap);
+          if (take > 0) {
+            st.stopPax[s2.id] -= take;
+            const fareMult = r.isNight ? 1.5 : 1;
+            st.money += Math.floor(take * b.fare * fareMult);
+            ui();
+          }
         }
-        b.mk.setLatLng([s1.lat + (s2.lat - s1.lat) * b.prog, s1.lng + (s2.lng - s1.lng) * b.prog]);
+        mk.setLatLng([s1.lat + (s2.lat - s1.lat) * b.prog, s1.lng + (s2.lng - s1.lng) * b.prog]);
       });
-    }, 50);
+    }, 60);
     load();
   }
 </script>
