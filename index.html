@@ -107,7 +107,7 @@
       const pts = [];
       r.stops.forEach(s => {
         pts.push([s.lat, s.lng]);
-        const ic = L.divIcon({ className: '', html: `<div class="stop-dot" style="border-color:${r.col}">${s.p}</div>`, iconSize:, iconAnchor: [12, 12] });
+        const ic = L.divIcon({ className: '', html: `<div class="stop-dot" style="border-color:${r.col}">${s.p}</div>`, iconSize: new L.Point(24, 24), iconAnchor: new L.Point(12, 12) });
         const mk = L.marker([s.lat, s.lng], { icon: ic }).addTo(map);
         s.mk = mk; layers.push(mk);
       });
@@ -118,7 +118,7 @@
   function addBusObj(ri, off = 0) {
     const r = st.routes[ri];
     if (r.stops.length < 2) return;
-    const ic = L.divIcon({ className: '', html: `<div class="bus-box">🚌${r.id}번</div>`, iconSize:, iconAnchor: [22, 11] });
+    const ic = L.divIcon({ className: '', html: `<div class="bus-box">🚌${r.id}번</div>`, iconSize: new L.Point(44, 22), iconAnchor: new L.Point(22, 11) });
     const mk = L.marker([r.stops[0].lat, r.stops[0].lng], { icon: ic }).addTo(map);
     layers.push(mk);
     buses.push({ ri, mk, idx: 0, dir: 1, prog: (off * 0.25) % 1 });
@@ -141,7 +141,7 @@
       const tr = traffic(st.h);
       st.routes.forEach(r => r.stops.forEach(s => {
         s.p = Math.min(50, s.p + Math.floor(Math.random() * 3 * tr.r));
-        if (s.mk) s.mk.setIcon(L.divIcon({ className: '', html: `<div class="stop-dot" style="border-color:${r.col}">${s.p}</div>`, iconSize:, iconAnchor: [12, 12] }));
+        if (s.mk) s.mk.setIcon(L.divIcon({ className: '', html: `<div class="stop-dot" style="border-color:${r.col}">${s.p}</div>`, iconSize: new L.Point(24, 24), iconAnchor: new L.Point(12, 12) }));
       }));
     }
     ui();
